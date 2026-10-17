@@ -2,13 +2,13 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Game.Rulesets.Mods;
-using osu.Game.Rulesets.Osu.Difficulty.Relax2019.Evaluators;
+using osu.Game.Rulesets.Osu.Difficulty.Relax.Evaluators;
 
-namespace osu.Game.Rulesets.Osu.Difficulty.Relax2019.Skills
+namespace osu.Game.Rulesets.Osu.Difficulty.Relax.Skills
 {
-    public class Relax2019Speed : Relax2019StrainSkill
+    public class RelaxSpeed : RelaxStrainSkill
     {
-        public Relax2019Speed(Mod[] mods)
+        public RelaxSpeed(Mod[] mods)
             : base(mods)
         {
         }
@@ -17,6 +17,6 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax2019.Skills
 
         protected override float StrainDecayBase => 0.3f;
 
-        protected override float StrainValueOf(Relax2019DifficultyHitObject current) => Relax2019SpeedEvaluator.EvaluateDifficultyOf(current);
+        protected override float StrainValueOf(RelaxDifficultyHitObject current) => RelaxSpeedEvaluator.EvaluateDifficultyOf(current);
     }
 }
