@@ -97,12 +97,15 @@ namespace osu.Game.Rulesets.Osu.Tests.Relax
         public void TestBigCirclePenalty()
         {
             Assert.That(penalty(custom(cs: 4)), Is.EqualTo(1));
-            Assert.That(penalty(custom(cs: 2)), Is.EqualTo(1), "easy's circles are not penalised");
-
+            Assert.That(penalty(custom(cs: 2.5f)), Is.EqualTo(1));
             float easyRadius = RelaxDifficultyCalculation.Geometry(2).Radius;
-
-            Assert.That(penalty(custom(cs: 1)), Is.EqualTo(MathF.Pow(easyRadius / RelaxDifficultyCalculation.Geometry(1).Radius, 2)).Within(1e-6));
-            Assert.That(penalty(custom(cs: 0)), Is.EqualTo(MathF.Pow(easyRadius / RelaxDifficultyCalculation.Geometry(0).Radius, 2)).Within(1e-6));
+            float thresholdRadius = RelaxDifficultyCalculation.Geometry(2.5f).Radius;
+            foreach (float cs in new[] { 0f, 1, 2 })
+            {
+                float radius = RelaxDifficultyCalculation.Geometry(cs).Radius;
+                float expected = MathF.Pow(easyRadius / radius, 2) * MathF.Pow(thresholdRadius / radius, 2.8f);
+                Assert.That(penalty(custom(cs: cs)), Is.EqualTo(expected).Within(1e-6));
+            }
 
             float penalty(params Mod[] mods)
             {

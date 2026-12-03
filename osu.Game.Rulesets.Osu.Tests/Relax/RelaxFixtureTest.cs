@@ -98,11 +98,15 @@ namespace osu.Game.Rulesets.Osu.Tests.Relax
 
                 var performance = (OsuPerformanceAttributes)new OsuPerformanceCalculator().Calculate(score, attributes);
 
-                assertClose(expected.Total, performance.Total, "pp");
+                // The Rust reference predates the 5% overall RX Easy bonus.
+                double expectedTotal = fixture.Mods.Contains("EZ") ? expected.Total * 1.05 : expected.Total;
+                assertClose(expectedTotal, performance.Total, "pp");
                 assertClose(expected.Aim, performance.Aim, "aim pp");
                 assertClose(expected.Speed, performance.Speed, "speed pp");
                 assertClose(expected.Accuracy, performance.Accuracy, "acc pp");
-                assertClose(expected.Reading, performance.Reading, "reading pp");
+                // The Rust reference also predates the shared low-AR reading bonus.
+                double readingBonus = 1.61 * Math.Clamp(1 - fixture.Difficulty.EffectiveApproachRate / 2, 0, 1);
+                assertClose(expected.Reading * (1 + readingBonus), performance.Reading, "reading pp");
                 assertClose(expected.EffectiveMissCount, performance.EffectiveMissCount, "effective misses");
             }
         }
