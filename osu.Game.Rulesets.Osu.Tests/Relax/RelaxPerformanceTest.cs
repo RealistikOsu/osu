@@ -1,3 +1,6 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -130,6 +133,20 @@ namespace osu.Game.Rulesets.Osu.Tests.Relax
             var performance = (OsuPerformanceAttributes)new OsuPerformanceCalculator().Calculate(score, tinyAttributes);
 
             Assert.That(double.IsFinite(performance.Total), Is.True);
+        }
+
+        [TestCase(-1, 2.61)]
+        [TestCase(0, 2.61)]
+        [TestCase(1, 1.805)]
+        [TestCase(1.5, 1.4025)]
+        [TestCase(2, 1)]
+        [TestCase(2.1, 1)]
+        public void TestVeryLowApproachRateReadingBonus(double effectiveAr, double expectedMultiplier)
+        {
+            double baseline = calculate(0, 0, 0, 0, attributes.MaxCombo).Reading;
+            attributes.EffectiveApproachRate = effectiveAr;
+            Assert.That(calculate(0, 0, 0, 0, attributes.MaxCombo).Reading,
+                Is.EqualTo(baseline * expectedMultiplier).Within(1e-5));
         }
 
         private OsuPerformanceAttributes calculate(int greats, int oks, int mehs, int misses, int combo, bool classic = true, Dictionary<HitResult, int>? extra = null)

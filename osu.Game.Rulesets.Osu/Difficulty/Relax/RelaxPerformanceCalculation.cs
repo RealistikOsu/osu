@@ -1,3 +1,6 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,6 +8,7 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
+using osu.Game.Utils;
 
 namespace osu.Game.Rulesets.Osu.Difficulty.Relax
 {
@@ -21,6 +25,9 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
         private const float ez_low_ar_bonus_per_ar = 0.04f;
         private const float ez_low_ar_full_length = 1000;
         private const float ez_aim_multiplier = 1.10f;
+        private const float ez_performance_multiplier = 1.05f;
+
+        private const float very_low_ar_max_reading_bonus = 1.61f;
 
         private readonly OsuRelaxDifficultyAttributes attributes;
         private readonly IReadOnlyList<Mod> mods;
@@ -71,6 +78,9 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
                 return new OsuPerformanceAttributes();
 
             float multiplier = 1.09f;
+            if (mods.Any(m => m is OsuModEasy))
+                multiplier *= ez_performance_multiplier;
+
             float effectiveMissCount = calculateEffectiveMissCount();
 
             if (mods.Any(m => m is OsuModSpunOut))
@@ -205,7 +215,28 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
             float accuracySquared = accuracy * accuracy;
             readingValue *= accuracySquared * accuracySquared;
 
-            return readingValue;
+            if (mods.Any(m => m is OsuModEasy))
+            {
+                // Reward the reading strain already measured on very low effective AR.
+                float lowArWeight = Math.Clamp(1 - (float)attributes.EffectiveApproachRate / 2, 0, 1);
+                readingValue *= 1 + 0.6f * lowArWeight;
+            }
+
+            // Use pre-rate AR so slowing down an ordinary high-AR play cannot itself qualify it.
+            if (attributes.ApproachRate < 4)
+            {
+                double rate = ModUtils.CalculateRateWithMods(mods);
+                if (rate < 1)
+                {
+                    float lowArWeight = Math.Clamp(1 - (float)attributes.ApproachRate / 4, 0, 1);
+                    float slowdown = Math.Min(1 - (float)rate, 0.5f);
+                    readingValue *= 1 + 0.8f * lowArWeight * slowdown;
+                }
+            }
+
+            // Scale with the approach time actually rated after clock-rate adjustment.
+            float veryLowArWeight = Math.Clamp(1 - (float)attributes.EffectiveApproachRate / 2, 0, 1);
+            return readingValue * (1 + very_low_ar_max_reading_bonus * veryLowArWeight);
         }
 
         private float calculateEffectiveMissCount()

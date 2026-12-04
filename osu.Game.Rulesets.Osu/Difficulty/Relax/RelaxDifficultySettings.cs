@@ -1,3 +1,6 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,13 +28,14 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
     /// <param name="ApproachRate">Approach rate to rate at, not adjusted for clock rate.</param>
     /// <param name="PlayedApproachRate">Approach rate played at. When it differs from <see cref="ApproachRate"/>, reading is rated at whichever of the two gives less difficulty.</param>
     /// <param name="OverallDifficulty">Overall difficulty to rate at, not adjusted for clock rate.</param>
-    /// <param name="BigCirclePenalty">Multiplier on aim, speed and reading difficulty for circles bigger than easy's; 1 otherwise.</param>
+    /// <param name="BigCirclePenalty">Multiplier on aim, speed and reading difficulty for oversized custom circles.</param>
     public readonly record struct RelaxDifficultySettings(float CircleSize, float ApproachRate, float PlayedApproachRate, float OverallDifficulty, float BigCirclePenalty)
     {
         /// <summary>
         /// The big circle penalty is the ratio of easy's circle radius to the played one, to this power.
         /// </summary>
         private const float big_circle_penalty_exponent = 2;
+        private const float low_cs_penalty_exponent = 2.8f;
 
         public static RelaxDifficultySettings Create(IBeatmap beatmap, IEnumerable<Mod> mods)
         {
@@ -61,6 +65,14 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
                 float radius = RelaxDifficultyCalculation.Geometry(circleSize).Radius;
 
                 bigCirclePenalty = MathF.Pow(easyRadius / radius, big_circle_penalty_exponent);
+            }
+
+            // Taper the additional low-CS penalty through CS2, reaching full credit at CS2.5.
+            float lowCsThreshold = Math.Min(2.5f, original.CircleSize);
+            if (played.CircleSize < lowCsThreshold)
+            {
+                float radiusRatio = RelaxDifficultyCalculation.Geometry(lowCsThreshold).Radius / RelaxDifficultyCalculation.Geometry(played.CircleSize).Radius;
+                bigCirclePenalty *= MathF.Pow(radiusRatio, low_cs_penalty_exponent);
             }
 
             return new RelaxDifficultySettings(circleSize, approachRate, played.ApproachRate, overallDifficulty, bigCirclePenalty);
