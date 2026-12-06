@@ -70,7 +70,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Skills
                 difficulty *= 0.4;
 
             if (Mods.Any(m => m is OsuModAutopilot))
-                difficulty *= 0.1;
+                difficulty *= 0.07;
 
             difficulty *= 0.825 + DiffUtils.Pow(Math.Max(0, ((OsuDifficultyHitObject)current).OverallDifficulty), 2.2) / 1125.0;
 
