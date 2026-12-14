@@ -14,9 +14,10 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
     /// The circle size, approach rate and overall difficulty a relax play is rated at.
     /// <para>
     /// Without custom settings these are the beatmap's settings after mods, untouched.
-    /// Custom settings (<see cref="OsuModDifficultyAdjust"/>) are rated within what stable mods reach on the beatmap, from <see cref="OsuModEasy"/> to <see cref="OsuModHardRock"/>:
+    /// Custom settings (<see cref="OsuModDifficultyAdjust"/>) use the following rules:
     /// <list type="bullet">
-    /// <item>circle size and overall difficulty above hard rock's are rated at hard rock's,</item>
+    /// <item>circle size gives diminishing returns above hard rock's circle size,</item>
+    /// <item>overall difficulty is capped at hard rock's overall difficulty,</item>
     /// <item>approach rate is rated within the beatmap's and hard rock's, as lowering it adds reading difficulty;
     /// the played approach rate is used instead if it gives less reading difficulty (see <see cref="PlayedApproachRate"/>),</item>
     /// <item>circles bigger than easy's are rated at their size, with aim, speed and reading difficulty penalised on top.</item>
@@ -36,6 +37,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
         /// </summary>
         private const float big_circle_penalty_exponent = 2;
         private const float low_cs_penalty_exponent = 2.8f;
+        private const float max_extra_circle_size = 2.5f;
 
         public static RelaxDifficultySettings Create(IBeatmap beatmap, IEnumerable<Mod> mods)
         {
@@ -53,7 +55,14 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Relax
             var hardRock = original.Clone();
             new OsuModHardRock().ApplyToDifficulty(hardRock);
 
-            float circleSize = Math.Min(played.CircleSize, hardRock.CircleSize);
+            float circleSize = played.CircleSize;
+            float excess = circleSize - hardRock.CircleSize;
+            if (excess > 0)
+            {
+                // Start at full slope, then approach the extra CS limit without a flat cutoff.
+                circleSize = hardRock.CircleSize + excess / (1 + excess / max_extra_circle_size);
+            }
+
             float approachRate = Math.Clamp(played.ApproachRate, original.ApproachRate, Math.Max(original.ApproachRate, hardRock.ApproachRate));
             float overallDifficulty = Math.Min(played.OverallDifficulty, hardRock.OverallDifficulty);
 
