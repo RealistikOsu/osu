@@ -14,7 +14,7 @@ namespace osu.Game.Rulesets.Mania.Tests
     {
         protected override string ResourceAssembly => "osu.Game.Rulesets.Mania.Tests";
 
-        [TestCase(2.6983209168038575d, 242, "diffcalc-test")]
+        [TestCase(2.6504215555893529d, 242, "diffcalc-test")]
         public void Test(double expectedStarRating, int expectedMaxCombo, string name)
             => base.Test(expectedStarRating, expectedMaxCombo, name);
 

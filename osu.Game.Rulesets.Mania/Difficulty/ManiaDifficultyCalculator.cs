@@ -13,6 +13,7 @@ using osu.Game.Rulesets.Mania.Beatmaps;
 using osu.Game.Rulesets.Mania.Difficulty.Calculation;
 using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Mania.Objects;
+using osu.Game.Rulesets.Mania.Scoring;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Utils;
@@ -44,10 +45,13 @@ namespace osu.Game.Rulesets.Mania.Difficulty
                                        .Select(h => new ManiaNote(h.Column, realTime(h.StartTime), h is HoldNote hold ? realTime(hold.EndTime) : -1))
                                        .ToArray();
 
+            int keyCount = ((ManiaBeatmap)Beatmap).TotalColumns;
+
             var result = ManiaStarRating.Calculate(notes,
-                ((ManiaBeatmap)Beatmap).TotalColumns,
+                keyCount,
                 ManiaStarRating.Leniency(greatWindow(mods)),
-                mods.Any(m => m is ModClassic));
+                mods.Any(m => m is ModClassic),
+                MashDiscount.Create(notes, keyCount, hitWindows(mods)));
 
             return new ManiaDifficultyAttributes
             {
@@ -77,6 +81,27 @@ namespace osu.Game.Rulesets.Mania.Difficulty
                 window = Math.Floor(window * 1.4);
 
             return window + 0.5;
+        }
+
+        /// <summary>
+        /// The windows a player is judged by, in real time.
+        /// </summary>
+        private ManiaHitWindows hitWindows(Mod[] mods)
+        {
+            var windows = new ManiaHitWindows
+            {
+                ClassicModActive = mods.Any(m => m is ManiaModClassic),
+                ScoreV2Active = mods.Any(m => m is ManiaModScoreV2),
+                IsConvert = !isForCurrentRuleset,
+            };
+
+            if (mods.Any(m => m is ManiaModHardRock))
+                windows.DifficultyMultiplier = ManiaModHardRock.HIT_WINDOW_DIFFICULTY_MULTIPLIER;
+            else if (mods.Any(m => m is ManiaModEasy))
+                windows.DifficultyMultiplier = ManiaModEasy.HIT_WINDOW_DIFFICULTY_MULTIPLIER;
+
+            windows.SetDifficulty(WorkingBeatmap.BeatmapInfo.Difficulty.OverallDifficulty);
+            return windows;
         }
 
         private static int maxComboForObject(HitObject hitObject)
