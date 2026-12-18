@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
+using Newtonsoft.Json;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Difficulty;
 
@@ -9,12 +10,24 @@ namespace osu.Game.Rulesets.Mania.Difficulty
 {
     public class ManiaDifficultyAttributes : DifficultyAttributes
     {
+        [JsonProperty("variety")]
+        public double Variety { get; set; }
+
+        [JsonProperty("acc_scalar")]
+        public double AccScalar { get; set; }
+
+        [JsonProperty("total_notes")]
+        public int TotalNotes { get; set; }
+
         public override IEnumerable<(int attributeId, object value)> ToDatabaseAttributes()
         {
             foreach (var v in base.ToDatabaseAttributes())
                 yield return v;
 
             yield return (ATTRIB_ID_DIFFICULTY, StarRating);
+            yield return (ATTRIB_ID_VARIETY, Variety);
+            yield return (ATTRIB_ID_ACC_SCALAR, AccScalar);
+            yield return (ATTRIB_ID_TOTAL_NOTES, TotalNotes);
         }
 
         public override void FromDatabaseAttributes(IReadOnlyDictionary<int, double> values, IBeatmapOnlineInfo onlineInfo)
@@ -22,6 +35,9 @@ namespace osu.Game.Rulesets.Mania.Difficulty
             base.FromDatabaseAttributes(values, onlineInfo);
 
             StarRating = values[ATTRIB_ID_DIFFICULTY];
+            Variety = values[ATTRIB_ID_VARIETY];
+            AccScalar = values[ATTRIB_ID_ACC_SCALAR];
+            TotalNotes = (int)values[ATTRIB_ID_TOTAL_NOTES];
         }
     }
 }

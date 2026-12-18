@@ -43,10 +43,14 @@ namespace osu.Game.Rulesets.Mania.Difficulty
             if (score.Mods.Any(m => m is ModNoFail))
                 multiplier *= 0.75;
             if (score.Mods.Any(m => m is ModEasy))
-                multiplier *= 0.5;
+                multiplier *= 0.9;
 
             double difficultyValue = computeDifficultyValue(maniaAttributes);
-            double totalValue = difficultyValue * multiplier;
+            double totalValue = difficultyValue
+                                * multiplier
+                                * varietyMultiplier(maniaAttributes.Variety)
+                                * accuracyMultiplier(maniaAttributes.AccScalar)
+                                * lengthMultiplier(maniaAttributes);
 
             return new ManiaPerformanceAttributes
             {
@@ -57,12 +61,26 @@ namespace osu.Game.Rulesets.Mania.Difficulty
 
         private double computeDifficultyValue(ManiaDifficultyAttributes attributes)
         {
-            double difficultyValue = 8.0 * Math.Pow(Math.Max(attributes.StarRating - 0.15, 0.05), 2.2) // Star rating to pp curve
-                                         * Math.Max(0, 5 * scoreAccuracy - 4) // From 80% accuracy, 1/20th of total pp is awarded per additional 1% accuracy
-                                         * (1 + 0.1 * Math.Min(1, totalHits / 1500)); // Length bonus, capped at 1500 notes
+            // Nothing is awarded at 80% accuracy or below.
+            double proportion = scoreAccuracy > 0.8
+                ? 4.5 * (scoreAccuracy - 0.8) / Math.Pow(100 * (1 - scoreAccuracy) + Math.Pow(0.9, 20), 0.05)
+                : 0;
 
-            return difficultyValue;
+            return 9.8 * Math.Pow(Math.Max(attributes.StarRating - 0.15, 0.05), 2.2) * proportion;
         }
+
+        private static double varietyMultiplier(double variety) => 0.945 + 0.11 / (1 + Math.Exp(-3 * (variety - 3.25)));
+
+        private double accuracyMultiplier(double accScalar)
+        {
+            double scale = 0.87 + 0.26 / (1 + Math.Exp(-20 * (accScalar - 1)));
+            double weight = Math.Pow(scoreAccuracy, 20);
+
+            return scale * (2 * weight - 1) + 2 - 2 * weight;
+        }
+
+        private static double lengthMultiplier(ManiaDifficultyAttributes attributes) =>
+            1.1 / (1 + Math.Sqrt(attributes.StarRating / (2 * Math.Max(1, attributes.TotalNotes))));
 
         private double totalHits => countPerfect + countOk + countGreat + countGood + countMeh + countMiss;
 
@@ -74,7 +92,7 @@ namespace osu.Game.Rulesets.Mania.Difficulty
             if (totalHits == 0)
                 return 0;
 
-            return (countPerfect * 320 + countGreat * 300 + countGood * 200 + countOk * 100 + countMeh * 50) / (totalHits * 320);
+            return (countPerfect * 305 + countGreat * 300 + countGood * 200 + countOk * 100 + countMeh * 50) / (totalHits * 305);
         }
     }
 }
