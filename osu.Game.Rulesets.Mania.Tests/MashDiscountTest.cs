@@ -26,6 +26,24 @@ namespace osu.Game.Rulesets.Mania.Tests
         public void LeavesFastDenseChords() => Assert.That(multiplierFor(rows(3, 4, 83), 4), Is.EqualTo(1));
 
         [Test]
+        public void LeavesLongNoteChords()
+        {
+            var notes = rows(3, 4, 250).Select(n => n with { Tail = n.Head + 200 }).ToArray();
+
+            Assert.That(multiplierFor(notes, 4), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void StaysInsideItsSection()
+        {
+            var chords = rows(3, 4, 170);
+            var stream = Enumerable.Range(0, 100).Select(i => new ManiaNote(i % 4, 60000 + i * 300)).ToArray();
+            var discount = MashDiscount.Create(chords.Concat(stream).ToArray(), 4, windows());
+
+            Assert.That(discount(stream[0].Head), Is.EqualTo(1));
+        }
+
+        [Test]
         public void LeavesSingleStreams() => Assert.That(multiplierFor(rows(1, 4, 300), 4), Is.EqualTo(1));
 
         [Test]

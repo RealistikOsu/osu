@@ -26,6 +26,18 @@ namespace osu.Game.Rulesets.Mania.Tests
         }
 
         [Test]
+        public void VelocityBeforeTheFirstPointIsTheFirstPoints()
+        {
+            var points = new ControlPointInfo();
+            points.Add(1000, new TimingControlPoint { BeatLength = 500 });
+            points.Add(1000, new EffectControlPoint { ScrollSpeed = 0.5 });
+
+            var bonus = ScrollVelocityBonus.Create(points, notes, 1);
+
+            Assert.That(notes.Select(n => bonus(n.Head)), Is.All.EqualTo(1).Within(1e-9));
+        }
+
+        [Test]
         public void ChangingVelocityGivesABonusUpToTheCap()
         {
             var points = new ControlPointInfo();

@@ -61,6 +61,17 @@ namespace osu.Game.Rulesets.Mania.Tests
             Assert.That(early.Stars, Is.EqualTo(late.Stars).Within(1e-9));
         }
 
+        [TestCase(2_000_000_000)]
+        [TestCase(-2_000_000_000)]
+        public void FarAwayNoteIsQuick(int time)
+        {
+            var notes = Enumerable.Range(0, 200).Select(i => new ManiaNote(i % 4, i * 100)).Append(new ManiaNote(0, time)).ToArray();
+            var watch = Stopwatch.StartNew();
+
+            Assert.That(double.IsFinite(calculate(notes, 4).Stars));
+            Assert.That(watch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(2)));
+        }
+
         [Test]
         public void LongDenseMapIsQuick()
         {

@@ -22,11 +22,14 @@ namespace osu.Game.Rulesets.Mania.Difficulty
 {
     public class ManiaDifficultyCalculator : DifficultyCalculator
     {
-        private const int timed_steps = 50;
+        private const int timed_steps = 20;
+
+        // Times this far out only come from broken maps, and would overflow the calculation.
+        private const double time_limit = 1e9;
 
         private readonly bool isForCurrentRuleset;
 
-        private DifficultyAttributes? latestTimed;
+        private ManiaDifficultyAttributes? latestTimed;
 
         public override int Version => 20261218;
 
@@ -48,16 +51,24 @@ namespace osu.Game.Rulesets.Mania.Difficulty
             if (count == 1 || count == Beatmap.HitObjects.Count || count % step == 0)
                 latestTimed = rate(beatmap, mods);
 
-            return latestTimed!;
+            return new ManiaDifficultyAttributes
+            {
+                StarRating = latestTimed!.StarRating,
+                Variety = latestTimed.Variety,
+                AccScalar = latestTimed.AccScalar,
+                TotalNotes = count,
+                Mods = mods,
+                MaxCombo = beatmap.HitObjects.Sum(maxComboForObject),
+            };
         }
 
-        private DifficultyAttributes rate(IBeatmap beatmap, Mod[] mods)
+        private ManiaDifficultyAttributes rate(IBeatmap beatmap, Mod[] mods)
         {
             if (beatmap.HitObjects.Count == 0)
                 return new ManiaDifficultyAttributes { Mods = mods };
 
             double clockRate = ModUtils.CalculateRateWithMods(mods);
-            int realTime(double time) => (int)Math.Floor(time / clockRate);
+            int realTime(double time) => (int)Math.Clamp(Math.Floor(time / clockRate), -time_limit, time_limit);
 
             ManiaNote[] notes = beatmap.HitObjects
                                        .Cast<ManiaHitObject>()
@@ -100,7 +111,7 @@ namespace osu.Game.Rulesets.Mania.Difficulty
         /// </summary>
         private double greatWindow(Mod[] mods)
         {
-            double od = WorkingBeatmap.BeatmapInfo.Difficulty.OverallDifficulty;
+            double od = Beatmap.Difficulty.OverallDifficulty;
 
             double window = isForCurrentRuleset
                 ? 64 - Math.Ceiling(3 * od)
@@ -131,7 +142,7 @@ namespace osu.Game.Rulesets.Mania.Difficulty
             else if (mods.Any(m => m is ManiaModEasy))
                 windows.DifficultyMultiplier = ManiaModEasy.HIT_WINDOW_DIFFICULTY_MULTIPLIER;
 
-            windows.SetDifficulty(WorkingBeatmap.BeatmapInfo.Difficulty.OverallDifficulty);
+            windows.SetDifficulty(Beatmap.Difficulty.OverallDifficulty);
             return windows;
         }
 

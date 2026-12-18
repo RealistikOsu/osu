@@ -60,7 +60,10 @@ namespace osu.Game.Rulesets.Mania.Difficulty.Calculation
                                      .Order()
                                      .ToArray();
 
-            double[] speeds = Array.ConvertAll(changes, t => points.EffectPointAt(t).ScrollSpeed / points.TimingPointAt(t).BeatLength);
+            // Before the first point the playfield already scrolls at that point's speed.
+            EffectControlPoint effectAt(double time) => points.EffectPoints.Count > 0 && time < points.EffectPoints[0].Time ? points.EffectPoints[0] : points.EffectPointAt(time);
+
+            double[] speeds = Array.ConvertAll(changes, t => effectAt(t).ScrollSpeed / points.TimingPointAt(t).BeatLength);
             double[] positions = new double[changes.Length];
 
             for (int i = 1; i < changes.Length; i++)

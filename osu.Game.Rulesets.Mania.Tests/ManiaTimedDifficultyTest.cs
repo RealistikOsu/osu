@@ -29,6 +29,7 @@ namespace osu.Game.Rulesets.Mania.Tests
             Assert.That(timed, Has.Count.EqualTo(6000));
             Assert.That(timed[^1].Attributes.StarRating, Is.EqualTo(full.StarRating));
             Assert.That(timed[0].Attributes.StarRating, Is.LessThan(timed[^1].Attributes.StarRating));
+            Assert.That(timed.Select((t, i) => ((ManiaDifficultyAttributes)t.Attributes).TotalNotes == i + 1), Is.All.True);
         }
     }
 }

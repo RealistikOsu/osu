@@ -54,7 +54,7 @@ namespace osu.Game.Rulesets.Mania.Difficulty.Calculation
             double[] jack = CornerMath.Linear(allCorners, corners, jacks);
             double[] cross = CornerMath.Linear(allCorners, corners, CrossColumnStrain.Calculate(columns, active, corners, leniency));
             double[] anchor = KeyUsage.Anchor(columns, corners, endTime);
-            double[] pressing = CornerMath.Linear(allCorners, corners, PressingStrain.Calculate(sorted, anchor, corners, endTime, leniency));
+            double[] pressing = CornerMath.Linear(allCorners, corners, PressingStrain.Calculate(sorted, anchor, corners, leniency));
             double[] unevenness = CornerMath.Linear(allCorners, wideCorners, UnevennessStrain.Calculate(active, gaps, corners, wideCorners));
             double[] release = CornerMath.Linear(allCorners, corners, ReleaseStrain.Calculate(columns, tails, corners, leniency));
 

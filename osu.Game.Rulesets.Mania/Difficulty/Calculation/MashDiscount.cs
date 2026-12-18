@@ -33,37 +33,21 @@ namespace osu.Game.Rulesets.Mania.Difficulty.Calculation
             if (keyCount < 4 || notes.Count == 0)
                 return _ => 1;
 
-            var sections = notes.GroupBy(n => (int)Math.Floor((double)n.Head / section_length))
-                                .OrderBy(g => g.Key)
-                                .Select(g => (Centre: (g.Key + 0.5) * section_length, Multiplier: multiplierFor(g.ToArray(), keyCount, windows)))
-                                .ToArray();
+            var sections = notes.GroupBy(n => sectionOf(n.Head))
+                                .ToDictionary(g => g.Key, g => multiplierFor(g.ToArray(), keyCount, windows));
 
-            double[] centres = sections.Select(s => s.Centre).ToArray();
-            double[] multipliers = sections.Select(s => s.Multiplier).ToArray();
-
-            return time =>
-            {
-                int next = CornerMath.LowerBound(centres, time);
-
-                if (next == 0)
-                    return multipliers[0];
-
-                if (next == centres.Length)
-                    return multipliers[^1];
-
-                double progress = (time - centres[next - 1]) / (centres[next] - centres[next - 1]);
-                return multipliers[next - 1] + progress * (multipliers[next] - multipliers[next - 1]);
-            };
+            return time => sections.GetValueOrDefault(sectionOf(time), 1);
         }
 
         /// <summary>
         /// The accuracy of pressing every column once per row, at whichever offset from the rows scores best.
+        /// Long notes are never hit, as pressing again lets go of them.
         /// </summary>
         public static double SimulateAccuracy(IReadOnlyList<ManiaNote> notes, int keyCount, ManiaHitWindows windows)
         {
             double[] rows = notes.Select(n => (double)n.Head).Distinct().Order().ToArray();
             double[][] columns = Enumerable.Range(0, keyCount)
-                                           .Select(c => notes.Where(n => n.Column == c).Select(n => (double)n.Head).Order().ToArray())
+                                           .Select(c => notes.Where(n => n.Column == c && !n.IsLong).Select(n => (double)n.Head).Order().ToArray())
                                            .ToArray();
 
             double[] limits = judgements.Select(j => windows.WindowFor(j.Result)).ToArray();
@@ -119,6 +103,8 @@ namespace osu.Game.Rulesets.Mania.Difficulty.Calculation
 
             return 1 - strength * fill * ramp(SimulateAccuracy(section, keyCount, windows), 0.9, 1);
         }
+
+        private static long sectionOf(double time) => (long)Math.Floor(time / section_length);
 
         private static double ramp(double value, double from, double to) => Math.Clamp((value - from) / (to - from), 0, 1);
     }

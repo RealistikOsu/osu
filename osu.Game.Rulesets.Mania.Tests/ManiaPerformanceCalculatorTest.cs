@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Rulesets.Mania.Difficulty;
+using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
 
@@ -26,6 +27,15 @@ namespace osu.Game.Rulesets.Mania.Tests
             };
 
             Assert.That(performanceOf(score, rebuilt), Is.EqualTo(performanceOf(score, original)).Within(1e-9));
+        }
+
+        [Test]
+        public void DifficultyAdjustOverallDifficultyCounts()
+        {
+            double stars(float od) => new ManiaDifficultyCalculator(new ManiaRuleset().RulesetInfo, ManiaTestMaps.Working("seven-key"))
+                                      .Calculate(new[] { new ManiaModDifficultyAdjust { OverallDifficulty = { Value = od } } }).StarRating;
+
+            Assert.That(stars(10), Is.GreaterThan(stars(0)));
         }
 
         [Test]
