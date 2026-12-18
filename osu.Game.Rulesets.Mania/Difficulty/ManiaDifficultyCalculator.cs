@@ -22,7 +22,11 @@ namespace osu.Game.Rulesets.Mania.Difficulty
 {
     public class ManiaDifficultyCalculator : DifficultyCalculator
     {
+        private const int timed_steps = 50;
+
         private readonly bool isForCurrentRuleset;
+
+        private DifficultyAttributes? latestTimed;
 
         public override int Version => 20261218;
 
@@ -33,6 +37,21 @@ namespace osu.Game.Rulesets.Mania.Difficulty
         }
 
         protected override DifficultyAttributes CreateDifficultyAttributes(IBeatmap beatmap, Mod[] mods, Skill[] skills)
+        {
+            if (beatmap == Beatmap)
+                return rate(beatmap, mods);
+
+            // CalculateTimed asks after every object, and each answer reads the whole map so far, so only some are worked out.
+            int count = beatmap.HitObjects.Count;
+            int step = Math.Max(1, Beatmap.HitObjects.Count / timed_steps);
+
+            if (count == 1 || count == Beatmap.HitObjects.Count || count % step == 0)
+                latestTimed = rate(beatmap, mods);
+
+            return latestTimed!;
+        }
+
+        private DifficultyAttributes rate(IBeatmap beatmap, Mod[] mods)
         {
             if (beatmap.HitObjects.Count == 0)
                 return new ManiaDifficultyAttributes { Mods = mods };
