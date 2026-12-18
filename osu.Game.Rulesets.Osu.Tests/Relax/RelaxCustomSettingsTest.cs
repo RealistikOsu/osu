@@ -53,13 +53,38 @@ namespace osu.Game.Rulesets.Osu.Tests.Relax
         }
 
         [Test]
-        public void TestCircleSizeAndOverallDifficultyAboveHardRockAreRatedAtHardRock()
+        public void TestOverallDifficultyAboveHardRockIsRatedAtHardRock()
         {
-            var slightlyAbove = calculate(beatmap_name, custom(cs: 6, od: 10));
-            var farAbove = calculate(beatmap_name, custom(cs: 11, od: 11));
+            var atHardRock = calculate(beatmap_name, custom(od: 10));
+            var aboveHardRock = calculate(beatmap_name, custom(od: 11));
 
-            Assert.That(farAbove.OverallDifficulty, Is.EqualTo(10));
-            assertSameAttributes(slightlyAbove, farAbove);
+            Assert.That(aboveHardRock.OverallDifficulty, Is.EqualTo(10));
+            assertSameAttributes(atHardRock, aboveHardRock);
+        }
+
+        [Test]
+        public void TestCircleSizeTapersAboveHardRock()
+        {
+            Assert.That(ratedCircleSize(5.2f), Is.EqualTo(5.2f).Within(1e-5));
+            Assert.That(ratedCircleSize(7.7f), Is.EqualTo(6.45f).Within(1e-5));
+            Assert.That(ratedCircleSize(11), Is.GreaterThan(ratedCircleSize(10)).And.LessThan(7.7f));
+
+            float ratedCircleSize(float cs)
+            {
+                Mod[] mods = { new OsuModRelax(), custom(cs: cs) };
+                var playable = GetBeatmap(beatmap_name).GetPlayableBeatmap(new OsuRuleset().RulesetInfo, mods);
+                return RelaxDifficultySettings.Create(playable, mods).CircleSize;
+            }
+        }
+
+        [Test]
+        public void TestCircleSizeAboveHardRockIncreasesPp()
+        {
+            var cs7 = calculate(beatmap_name, custom(cs: 7));
+            var cs8 = calculate(beatmap_name, custom(cs: 8));
+
+            Assert.That(cs8.AimDifficulty, Is.GreaterThan(cs7.AimDifficulty));
+            Assert.That(performance(cs8).Total, Is.GreaterThan(performance(cs7).Total));
         }
 
         [Test]
