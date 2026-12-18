@@ -51,7 +51,7 @@ namespace osu.Game.Rulesets.Mania.Difficulty
                 keyCount,
                 ManiaStarRating.Leniency(greatWindow(mods)),
                 mods.Any(m => m is ModClassic),
-                MashDiscount.Create(notes, keyCount, hitWindows(mods)));
+                difficultyMultiplier(notes, keyCount, mods));
 
             return new ManiaDifficultyAttributes
             {
@@ -62,6 +62,18 @@ namespace osu.Game.Rulesets.Mania.Difficulty
                 Mods = mods,
                 MaxCombo = beatmap.HitObjects.Sum(maxComboForObject),
             };
+        }
+
+        private Func<double, double> difficultyMultiplier(ManiaNote[] notes, int keyCount, Mod[] mods)
+        {
+            var mashing = MashDiscount.Create(notes, keyCount, hitWindows(mods));
+
+            // Converts carry the scroll velocity of a map made for another ruleset.
+            if (!isForCurrentRuleset || mods.Any(m => m is ManiaModConstantSpeed))
+                return mashing;
+
+            var scrolling = ScrollVelocityBonus.Create(Beatmap.ControlPointInfo, notes, ModUtils.CalculateRateWithMods(mods));
+            return time => mashing(time) * scrolling(time);
         }
 
         /// <summary>
